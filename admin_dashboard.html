@@ -1,0 +1,466 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Cargo Express Logistics</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+    <style>
+        .status-pending { @apply bg-yellow-100 text-yellow-800; }
+        .status-quoted { @apply bg-blue-100 text-blue-800; }
+        .status-confirmed { @apply bg-green-100 text-green-800; }
+        .status-completed { @apply bg-gray-100 text-gray-800; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center mr-3">
+                            <i class="ri-ship-line text-white"></i>
+                        </div>
+                        <h1 class="text-xl font-bold text-gray-900">Cargo Express - Admin Dashboard</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button onclick="refreshData()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="ri-refresh-line mr-2"></i>Refresh
+                        </button>
+                        <a href="/" class="text-gray-600 hover:text-gray-900">
+                            <i class="ri-home-line mr-1"></i>Back to Website
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-blue-100 rounded-lg">
+                            <i class="ri-file-list-3-line text-blue-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">Total Quotes</p>
+                            <p class="text-2xl font-bold text-gray-900" id="total-quotes">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-yellow-100 rounded-lg">
+                            <i class="ri-time-line text-yellow-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">Pending</p>
+                            <p class="text-2xl font-bold text-gray-900" id="pending-quotes">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-blue-100 rounded-lg">
+                            <i class="ri-price-tag-3-line text-blue-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">Quoted</p>
+                            <p class="text-2xl font-bold text-gray-900" id="quoted-quotes">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-green-100 rounded-lg">
+                            <i class="ri-check-line text-green-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">Confirmed</p>
+                            <p class="text-2xl font-bold text-gray-900" id="confirmed-quotes">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-gray-100 rounded-lg">
+                            <i class="ri-check-double-line text-gray-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">Completed</p>
+                            <p class="text-2xl font-bold text-gray-900" id="completed-quotes">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="bg-white rounded-lg shadow mb-6">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                        <h2 class="text-lg font-medium text-gray-900">Quote Requests</h2>
+                        <div class="mt-4 sm:mt-0 flex space-x-3">
+                            <select id="status-filter" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="quoted">Quoted</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="completed">Completed</option>
+                            </select>
+                            <select id="service-filter" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">All Services</option>
+                                <option value="sea-freight">Sea Freight</option>
+                                <option value="air-freight">Air Freight</option>
+                                <option value="road-transport">Road Transport</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quotes Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quote ID</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Route</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Weight</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submitted</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quotes-table" class="bg-white divide-y divide-gray-200">
+                            <!-- Quotes will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loading-state" class="px-6 py-12 text-center">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p class="text-gray-600">Loading quotes...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="px-6 py-12 text-center hidden">
+                    <i class="ri-inbox-line text-gray-400 text-4xl mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">No quotes found</h3>
+                    <p class="text-gray-600">No quote requests match your current filters.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quote Details Modal -->
+    <div id="quote-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-medium text-gray-900">Quote Details</h3>
+                        <button onclick="closeQuoteModal()" class="text-gray-400 hover:text-gray-600">
+                            <i class="ri-close-line text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="quote-details-content" class="px-6 py-4">
+                    <!-- Quote details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allQuotes = [];
+        let filteredQuotes = [];
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadQuotes();
+            setupFilters();
+        });
+
+        // Setup filter listeners
+        function setupFilters() {
+            document.getElementById('status-filter').addEventListener('change', filterQuotes);
+            document.getElementById('service-filter').addEventListener('change', filterQuotes);
+        }
+
+        // Load quotes from API
+        async function loadQuotes() {
+            try {
+                showLoading();
+                const response = await fetch('/api/quotes');
+                const data = await response.json();
+
+                if (data.success) {
+                    allQuotes = data.quotes;
+                    filteredQuotes = [...allQuotes];
+                    updateStats(data.stats);
+                    renderQuotes();
+                } else {
+                    throw new Error(data.message || 'Failed to load quotes');
+                }
+            } catch (error) {
+                console.error('Error loading quotes:', error);
+                showError('Failed to load quotes. Please refresh the page.');
+            }
+        }
+
+        // Update statistics
+        function updateStats(stats) {
+            document.getElementById('total-quotes').textContent = stats.total;
+            document.getElementById('pending-quotes').textContent = stats.pending;
+            document.getElementById('quoted-quotes').textContent = stats.quoted;
+            document.getElementById('confirmed-quotes').textContent = stats.confirmed;
+            document.getElementById('completed-quotes').textContent = stats.completed;
+        }
+
+        // Filter quotes
+        function filterQuotes() {
+            const statusFilter = document.getElementById('status-filter').value;
+            const serviceFilter = document.getElementById('service-filter').value;
+
+            filteredQuotes = allQuotes.filter(quote => {
+                const statusMatch = !statusFilter || quote.status === statusFilter;
+                const serviceMatch = !serviceFilter || quote.serviceType === serviceFilter;
+                return statusMatch && serviceMatch;
+            });
+
+            renderQuotes();
+        }
+
+        // Render quotes table
+        function renderQuotes() {
+            const tableBody = document.getElementById('quotes-table');
+            const loadingState = document.getElementById('loading-state');
+            const emptyState = document.getElementById('empty-state');
+
+            loadingState.classList.add('hidden');
+            emptyState.classList.add('hidden');
+
+            if (filteredQuotes.length === 0) {
+                emptyState.classList.remove('hidden');
+                tableBody.innerHTML = '';
+                return;
+            }
+
+            tableBody.innerHTML = filteredQuotes.map(quote => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        ${quote.id}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${quote.customerName}</div>
+                        <div class="text-sm text-gray-500">${quote.customerEmail}</div>
+                        ${quote.company ? `<div class="text-sm text-gray-500">${quote.company}</div>` : ''}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        ${getServiceTypeName(quote.serviceType)}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        ${quote.origin} → ${quote.destination}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        ${quote.weight} kg
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-medium rounded-full status-${quote.status}">
+                            ${quote.status.charAt(0).toUpperCase() + quote.status.slice(1)}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        ${new Date(quote.submittedAt).toLocaleDateString()}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <button onclick="viewQuote('${quote.id}')" class="text-blue-600 hover:text-blue-900 font-medium">
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Show loading state
+        function showLoading() {
+            document.getElementById('loading-state').classList.remove('hidden');
+            document.getElementById('empty-state').classList.add('hidden');
+        }
+
+        // Show error message
+        function showError(message) {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('empty-state').innerHTML = `
+                <i class="ri-error-warning-line text-red-400 text-4xl mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">Error</h3>
+                <p class="text-gray-600">${message}</p>
+            `;
+        }
+
+        // Get service type display name
+        function getServiceTypeName(type) {
+            const names = {
+                'sea-freight': 'Sea Freight',
+                'air-freight': 'Air Freight',
+                'road-transport': 'Road Transport'
+            };
+            return names[type] || type;
+        }
+
+        // View quote details
+        async function viewQuote(quoteId) {
+            try {
+                const response = await fetch(`/api/quotes/${quoteId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    showQuoteModal(data.quote);
+                } else {
+                    alert('Failed to load quote details');
+                }
+            } catch (error) {
+                console.error('Error loading quote:', error);
+                alert('Failed to load quote details');
+            }
+        }
+
+        // Show quote modal
+        function showQuoteModal(quote) {
+            const modal = document.getElementById('quote-modal');
+            const content = document.getElementById('quote-details-content');
+
+            content.innerHTML = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">Customer Information</h4>
+                            <div class="space-y-2">
+                                <p><span class="font-medium">Name:</span> ${quote.customerName}</p>
+                                <p><span class="font-medium">Email:</span> ${quote.customerEmail}</p>
+                                ${quote.phone ? `<p><span class="font-medium">Phone:</span> ${quote.phone}</p>` : ''}
+                                ${quote.company ? `<p><span class="font-medium">Company:</span> ${quote.company}</p>` : ''}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">Shipment Details</h4>
+                            <div class="space-y-2">
+                                <p><span class="font-medium">Service:</span> ${getServiceTypeName(quote.serviceType)}</p>
+                                <p><span class="font-medium">Origin:</span> ${quote.origin}</p>
+                                <p><span class="font-medium">Destination:</span> ${quote.destination}</p>
+                                <p><span class="font-medium">Cargo Type:</span> ${quote.cargoType}</p>
+                                ${quote.incoterms ? `<p><span class="font-medium">Incoterms:</span> ${quote.incoterms}</p>` : ''}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">Cargo Specifications</h4>
+                            <div class="space-y-2">
+                                <p><span class="font-medium">Weight:</span> ${quote.weight} kg</p>
+                                ${quote.volume ? `<p><span class="font-medium">Volume:</span> ${quote.volume} CBM</p>` : ''}
+                                ${quote.packages ? `<p><span class="font-medium">Packages:</span> ${quote.packages}</p>` : ''}
+                                ${quote.length && quote.width && quote.height ? 
+                                    `<p><span class="font-medium">Dimensions:</span> ${quote.length} × ${quote.width} × ${quote.height} cm</p>` : ''}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">Status & Dates</h4>
+                            <div class="space-y-2">
+                                <p><span class="font-medium">Status:</span> 
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full status-${quote.status}">
+                                        ${quote.status.charAt(0).toUpperCase() + quote.status.slice(1)}
+                                    </span>
+                                </p>
+                                <p><span class="font-medium">Submitted:</span> ${new Date(quote.submittedAt).toLocaleString()}</p>
+                                <p><span class="font-medium">Last Updated:</span> ${new Date(quote.lastUpdated).toLocaleString()}</p>
+                                ${quote.quotedAmount ? `<p><span class="font-medium">Quoted Amount:</span> $${quote.quotedAmount}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    ${quote.additionalServices && quote.additionalServices.length > 0 ? `
+                        <div>
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">Additional Services</h4>
+                            <div class="flex flex-wrap gap-2">
+                                ${quote.additionalServices.map(service => 
+                                    `<span class="px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">${service}</span>`
+                                ).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${quote.specialRequirements ? `
+                        <div>
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">Special Requirements</h4>
+                            <p class="text-gray-700 bg-gray-50 p-4 rounded-lg">${quote.specialRequirements}</p>
+                        </div>
+                    ` : ''}
+
+                    <div class="flex space-x-3 pt-4 border-t">
+                        <button onclick="updateQuoteStatus('${quote.id}', 'quoted')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                            Mark as Quoted
+                        </button>
+                        <button onclick="updateQuoteStatus('${quote.id}', 'confirmed')" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                            Mark as Confirmed
+                        </button>
+                        <button onclick="updateQuoteStatus('${quote.id}', 'completed')" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700">
+                            Mark as Completed
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        // Close quote modal
+        function closeQuoteModal() {
+            document.getElementById('quote-modal').classList.add('hidden');
+        }
+
+        // Update quote status
+        async function updateQuoteStatus(quoteId, newStatus) {
+            try {
+                const response = await fetch(`/api/quotes/${quoteId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    closeQuoteModal();
+                    await loadQuotes(); // Refresh the data
+                    alert('Quote status updated successfully!');
+                } else {
+                    alert('Failed to update quote status');
+                }
+            } catch (error) {
+                console.error('Error updating quote:', error);
+                alert('Failed to update quote status');
+            }
+        }
+
+        // Refresh data
+        async function refreshData() {
+            await loadQuotes();
+        }
+    </script>
+</body>
+</html>
